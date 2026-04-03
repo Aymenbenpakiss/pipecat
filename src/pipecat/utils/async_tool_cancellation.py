@@ -42,9 +42,7 @@ CANCEL_ASYNC_TOOL_SCHEMA = FunctionSchema(
     properties={
         "tool_call_id": {
             "type": "string",
-            "description": (
-                "The exact id of the async call to cancel."
-            ),
+            "description": ("The exact id of the async call to cancel."),
         }
     },
     required=["tool_call_id"],
