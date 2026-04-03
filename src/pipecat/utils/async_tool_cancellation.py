@@ -17,15 +17,11 @@ from pipecat.adapters.schemas.function_schema import FunctionSchema
 CANCEL_ASYNC_TOOL_NAME = "cancel_async_tool_call"
 
 ASYNC_TOOL_CANCELLATION_INSTRUCTIONS = """ASYNC TOOL CANCELLATION:
-Some tool calls run asynchronously in the background (cancel_on_interruption=False). \
+Some tool calls run asynchronously in the background. \
 Their status messages appear in the conversation with status "started". \
 If the user changes topic, explicitly says they no longer need the result, or the \
 pending result would clearly be stale, call cancel_async_tool_call.
 
-To find the correct tool_call_id: look at your previous assistant message that contains \
-the tool_calls entry for the async function. The tool_call_id is the exact string in the \
-'id' field of that entry (e.g. "call_abc123..."). It also appears as the 'tool_call_id' \
-field in the corresponding tool response message with status "started". \
 Never invent or guess a tool_call_id — only use values you can see in the conversation."""
 
 CANCEL_ASYNC_TOOL_SCHEMA = FunctionSchema(
@@ -36,15 +32,13 @@ CANCEL_ASYNC_TOOL_SCHEMA = FunctionSchema(
         "no longer relevant, or when processing the result would produce a "
         "stale or confusing response. "
         "The tool_call_id must be the exact 'id' value from the assistant's "
-        "tool_calls entry (e.g. 'call_abc123...'), visible in the conversation history."
+        "tool call which we wish to cancel, visible in the conversation history."
     ),
     properties={
         "tool_call_id": {
             "type": "string",
             "description": (
-                "The exact tool_call_id of the async call to cancel. "
-                "Copy it verbatim from the 'id' field of the assistant's tool_calls entry "
-                "or from the 'tool_call_id' field of the tool response with status 'started'."
+                "The exact id of the async call to cancel."
             ),
         }
     },
