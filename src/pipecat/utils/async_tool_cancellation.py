@@ -17,12 +17,17 @@ from pipecat.adapters.schemas.function_schema import FunctionSchema
 CANCEL_ASYNC_TOOL_NAME = "cancel_async_tool_call"
 
 ASYNC_TOOL_CANCELLATION_INSTRUCTIONS = """ASYNC TOOL CANCELLATION:
-Some tool calls run asynchronously in the background. \
-Their status messages appear in the conversation with status "started". \
-If the user changes topic, explicitly says they no longer need the result, or the \
-pending result would clearly be stale, call cancel_async_tool_call.
+Some tool calls run asynchronously in the background. When one starts, a tool response \
+is added to the conversation whose content is a JSON object with \
+"type": "tool", "status": "started", and a "tool_call_id" field containing the \
+exact ID of that call (e.g. {"type": "tool", "status": "started", "tool_call_id": "..."}).
 
-Never invent or guess a tool_call_id — only use values you can see in the conversation."""
+If the user changes topic, explicitly says they no longer need the result, or the pending \
+result would clearly be stale, call cancel_async_tool_call. \
+To find the correct tool_call_id: locate the most recent tool response in the conversation \
+whose content has "status": "started" and whose call has NOT already been cancelled, \
+then copy the "tool_call_id" value from that content exactly as-is. \
+Never invent or guess a tool_call_id."""
 
 CANCEL_ASYNC_TOOL_SCHEMA = FunctionSchema(
     name=CANCEL_ASYNC_TOOL_NAME,

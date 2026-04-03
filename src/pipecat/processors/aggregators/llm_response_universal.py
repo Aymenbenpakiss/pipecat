@@ -1061,7 +1061,13 @@ class LLMAssistantAggregator(LLMContextAggregator):
             self._context.add_message(
                 {
                     "role": "tool",
-                    "content": json.dumps({"type": "tool", "status": "started"}),
+                    "content": json.dumps(
+                        {
+                            "type": "tool",
+                            "status": "started",
+                            "tool_call_id": frame.tool_call_id,
+                        }
+                    ),
                     "tool_call_id": frame.tool_call_id,
                 }
             )
