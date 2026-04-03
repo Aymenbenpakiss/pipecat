@@ -935,29 +935,31 @@ class LLMService(UserTurnCompletionLLMServiceMixin, AIService):
         """Handle a ``cancel_async_tool_call`` invocation from the LLM.
 
         Args:
-            params: Function call parameters containing ``tool_call_ids`` to cancel.
+            params: Function call parameters containing ``tool_call_id`` to cancel.
         """
         logger.info("_cancel_async_tool_call_handler invoked!")
 
-        tool_call_ids: List[str] = params.arguments.get("tool_call_ids", [])
-        if not tool_call_ids:
-            logger.warning(f"{self} cancel_async_tool_call called with no tool_call_ids")
+        tool_call_id: Optional[str] = params.arguments.get("tool_call_id")
+        if not tool_call_id:
+            logger.warning(f"{self} cancel_async_tool_call called with no tool_call_id")
+            await params.result_callback({"cancelled": None})
+            return
 
-        await self._cancel_function_calls_by_tool_call_ids(tool_call_ids)
+        await self._cancel_function_calls_by_tool_call_id(tool_call_id)
         await params.result_callback(
-            {"cancelled": tool_call_ids},
+            {"cancelled": tool_call_id},
             properties=FunctionCallResultProperties(run_llm=True),
         )
 
-    async def _cancel_function_calls_by_tool_call_ids(self, tool_call_ids: List[str]):
-        """Cancel in-progress function call tasks by their tool_call_id values.
+    async def _cancel_function_calls_by_tool_call_id(self, tool_call_id: str):
+        """Cancel in-progress function call tasks by their tool_call_id.
 
         Args:
-            tool_call_ids: List of tool_call_id values to cancel.
+            tool_call_id: tool_call_id to cancel.
         """
         cancelled_tasks = set()
         for task, runner_item in self._function_call_tasks.items():
-            if runner_item.tool_call_id in tool_call_ids:
+            if runner_item.tool_call_id == tool_call_id:
                 name = runner_item.function_name
                 tool_call_id = runner_item.tool_call_id
 

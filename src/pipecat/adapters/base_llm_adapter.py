@@ -165,6 +165,8 @@ class BaseLLMAdapter(ABC, Generic[TLLMInvocationParams]):
 
         if isinstance(tools, ToolsSchema):
             logger.debug(f"Retrieving the tools using the adapter: {type(self)}")
+            tool_names = [tool.name for tool in tools.standard_tools]
+            logger.debug(f"Tool names: {tool_names}")
             return self.to_provider_tools_format(tools)
         # Fallback to return the same tools in case they are not in a standard format
         return tools
