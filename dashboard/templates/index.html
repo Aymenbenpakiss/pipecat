@@ -436,6 +436,25 @@ tbody tr:nth-child(even) td { background:rgba(255,255,255,.01); }
 <div style="display:flex;gap:8px;margin-top:16px;"><button class="btn btn-p" onclick="saveWebhook()">Add Webhook</button><button class="btn btn-o" onclick="closeM('mWH')">Cancel</button></div>
 </div></div>
 
+<!-- CALL MONITOR PANEL -->
+<div class="mo" id="mMonitor"><div class="mo-c" style="width:640px;">
+<h3><svg viewBox="0 0 24 24" width="18" height="18" stroke="var(--green)" fill="none" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg> Call Monitor — <span id="monLead"></span></h3>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+  <div><span id="monStatus" class="bd bd-active">Connecting...</span> <span id="monTimer" style="font-size:12px;color:var(--text2);margin-left:8px;">0:00</span></div>
+  <div id="monPhone" style="font-family:monospace;font-size:12px;color:var(--text3);"></div>
+</div>
+<div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);height:240px;overflow-y:auto;padding:12px;margin-bottom:12px;font-size:13px;line-height:1.8;" id="monTranscript"></div>
+<div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;">
+  <button class="btn btn-o btn-s" id="monListenBtn" onclick="monSetMode('listen')" disabled>Listening</button>
+  <button class="btn btn-p btn-s" id="monTakeoverBtn" onclick="monSetMode('takeover')">Takeover</button>
+  <button class="btn btn-r btn-s" onclick="monHangup()">End Call</button>
+</div>
+<div style="display:flex;gap:6px;">
+  <input id="monWhisper" placeholder="Whisper to agent..." style="flex:1;" onkeydown="if(event.key==='Enter')monSendWhisper()">
+  <button class="btn btn-p btn-s" onclick="monSendWhisper()">Send</button>
+</div>
+</div></div>
+
 <script>
 const A='';let _lt,_ct;
 async function post(u,d){return(await fetch(A+u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)})).json();}
@@ -589,12 +608,107 @@ async function addLeadNote(){
   toast('Note added');
 }
 
+// CALL MONITOR
+let _monWs=null,_monCallId=null,_monTimer=null,_monSeconds=0;
+
+async function callLeadFromPanel(){
+  if(!_panelLeadId)return;
+  await startOutboundCall(_panelLeadId);
+}
+async function callLeadFromDetail(){
+  if(!_detailLeadId)return;
+  await startOutboundCall(_detailLeadId);
+}
+
+async function startOutboundCall(leadId){
+  const r=await post('/api/leads/'+leadId+'/call',{});
+  if(r.error){toast(r.error,'error');return;}
+  toast('Call initiated');
+  openCallMonitor(r.call_id,leadId);
+}
+
+function openCallMonitor(callId,leadId){
+  _monCallId=callId;
+  _monSeconds=0;
+  document.getElementById('monTranscript').innerHTML='';
+  document.getElementById('monLead').textContent='Lead #'+leadId;
+  document.getElementById('monStatus').textContent='Connecting...';
+  document.getElementById('monStatus').className='bd bd-active';
+  openM('mMonitor');
+  if(_monTimer)clearInterval(_monTimer);
+  _monTimer=setInterval(()=>{
+    _monSeconds++;
+    const m=Math.floor(_monSeconds/60),s=_monSeconds%60;
+    document.getElementById('monTimer').textContent=m+':'+(s<10?'0':'')+s;
+  },1000);
+  const proto=location.protocol==='https:'?'wss:':'ws:';
+  _monWs=new WebSocket(proto+'//'+location.host+'/ws/monitor/'+callId);
+  _monWs.onmessage=function(ev){
+    const msg=JSON.parse(ev.data);
+    if(msg.type==='transcript'){
+      const el=document.getElementById('monTranscript');
+      const lbl=msg.role==='user'?'<span style="color:var(--cyan);font-weight:600;">Lead:</span>':'<span style="color:var(--accent);font-weight:600;">Agent:</span>';
+      el.innerHTML+=lbl+' '+e(msg.text)+'<br>';
+      el.scrollTop=el.scrollHeight;
+    } else if(msg.type==='state'){
+      document.getElementById('monStatus').textContent=msg.status;
+      if(msg.status==='takeover'){
+        document.getElementById('monTakeoverBtn').textContent='Return to AI';
+      } else {
+        document.getElementById('monTakeoverBtn').textContent='Takeover';
+      }
+    }
+  };
+  _monWs.onclose=function(){
+    document.getElementById('monStatus').textContent='Call Ended';
+    document.getElementById('monStatus').className='bd bd-completed';
+    if(_monTimer)clearInterval(_monTimer);
+  };
+}
+
+function monSetMode(mode){
+  if(!_monWs||_monWs.readyState!==1)return;
+  if(mode==='takeover'){
+    const cur=document.getElementById('monTakeoverBtn').textContent;
+    if(cur==='Takeover'){
+      _monWs.send(JSON.stringify({type:'takeover'}));
+    } else {
+      _monWs.send(JSON.stringify({type:'release'}));
+    }
+  }
+}
+
+function monSendWhisper(){
+  if(!_monWs||_monWs.readyState!==1)return;
+  const inp=document.getElementById('monWhisper');
+  const txt=inp.value.trim();
+  if(!txt)return;
+  _monWs.send(JSON.stringify({type:'whisper',text:txt}));
+  const el=document.getElementById('monTranscript');
+  el.innerHTML+='<span style="color:var(--yellow);font-weight:600;">You (whisper):</span> '+e(txt)+'<br>';
+  el.scrollTop=el.scrollHeight;
+  inp.value='';
+}
+
+function monHangup(){
+  if(!_monWs||_monWs.readyState!==1){
+    if(_monCallId)post('/api/calls/'+_monCallId+'/hangup',{});
+  } else {
+    _monWs.send(JSON.stringify({type:'hangup'}));
+  }
+  toast('Ending call...','info');
+}
+
 // CAMPAIGNS
 async function loadCampaigns(){const d=await get('/api/campaigns');const el=document.getElementById('campList');if(!d.campaigns.length){el.innerHTML='<div class="card"><div class="empty"><span class="ei"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1"><path d="m3 11 18-5v12L3 13v-2z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></span><p>No campaigns yet.</p><button class="btn btn-p" onclick="openM(\'mCamp\')">Create Campaign</button></div></div>';return;}
-  el.innerHTML=d.campaigns.map(c=>'<div class="card" style="cursor:default;"><div style="display:flex;justify-content:space-between;align-items:center;"><div><strong style="font-size:14px;">'+e(c.name)+'</strong> '+bd(c.status)+' '+bd(c.campaign_type)+'</div><div style="display:flex;gap:4px;">'+(c.status==='draft'?'<button class="btn btn-g btn-s" onclick="updateCamp('+c.id+',\'active\')">Activate</button>':'')+(c.status==='active'?'<button class="btn btn-o btn-s" onclick="updateCamp('+c.id+',\'paused\')">Pause</button>':'')+(c.status==='paused'?'<button class="btn btn-g btn-s" onclick="updateCamp('+c.id+',\'active\')">Resume</button>':'')+'<button class="btn btn-r btn-s" onclick="delCamp('+c.id+')">Delete</button></div></div><p style="color:var(--text3);font-size:12px;margin:6px 0;">'+e(c.description)+'</p><div style="display:flex;gap:20px;font-size:12px;color:var(--text2);margin-top:8px;"><span>Leads: <strong style="color:var(--text);">'+c.total_leads+'</strong></span><span>Calls: <strong style="color:var(--text);">'+c.calls_made+'</strong></span><span>Answered: <strong style="color:var(--text);">'+c.calls_answered+'</strong></span><span>Converted: <strong style="color:var(--text);">'+c.calls_converted+'</strong></span></div></div>').join('');}
+  el.innerHTML=d.campaigns.map(c=>'<div class="card" style="cursor:default;"><div style="display:flex;justify-content:space-between;align-items:center;"><div><strong style="font-size:14px;">'+e(c.name)+'</strong> '+bd(c.status)+' '+bd(c.campaign_type)+'</div><div style="display:flex;gap:4px;">'+(c.status==='draft'?'<button class="btn btn-g btn-s" onclick="startCamp('+c.id+')">Start</button>':'')+(c.status==='active'?'<button class="btn btn-o btn-s" onclick="pauseCamp('+c.id+')">Pause</button>':'')+(c.status==='paused'?'<button class="btn btn-g btn-s" onclick="resumeCamp('+c.id+')">Resume</button>':'')+(c.status==='active'||c.status==='paused'?'<button class="btn btn-r btn-s" onclick="stopCamp('+c.id+')">Stop</button>':'')+'<button class="btn btn-r btn-s" onclick="delCamp('+c.id+')">Delete</button></div></div><p style="color:var(--text3);font-size:12px;margin:6px 0;">'+e(c.description)+'</p><div style="display:flex;gap:20px;font-size:12px;color:var(--text2);margin-top:8px;"><span>Leads: <strong style="color:var(--text);">'+c.total_leads+'</strong></span><span>Calls: <strong style="color:var(--text);">'+c.calls_made+'</strong></span><span>Answered: <strong style="color:var(--text);">'+c.calls_answered+'</strong></span><span>Converted: <strong style="color:var(--text);">'+c.calls_converted+'</strong></span></div></div>').join('');}
 async function saveCampaign(){const p={name:document.getElementById('mcName').value,description:document.getElementById('mcDesc').value,campaign_type:document.getElementById('mcType').value,max_calls_per_day:parseInt(document.getElementById('mcMax').value),call_window_start:document.getElementById('mcStart').value,call_window_end:document.getElementById('mcEnd').value};if(!p.name){toast('Name required','error');return;}await post('/api/campaigns',p);closeM('mCamp');loadCampaigns();loadDashboard();toast('Campaign created');}
 async function updateCamp(id,st){await put('/api/campaigns/'+id,{status:st});loadCampaigns();toast('Campaign updated','info');}
 async function delCamp(id){if(!confirm('Delete?'))return;await del('/api/campaigns/'+id);loadCampaigns();loadDashboard();toast('Campaign deleted','info');}
+async function startCamp(id){await post('/api/campaigns/'+id+'/start',{});loadCampaigns();toast('Campaign started');}
+async function pauseCamp(id){await post('/api/campaigns/'+id+'/pause',{});loadCampaigns();toast('Campaign paused','info');}
+async function resumeCamp(id){await post('/api/campaigns/'+id+'/resume',{});loadCampaigns();toast('Campaign resumed');}
+async function stopCamp(id){if(!confirm('Stop this campaign?'))return;await post('/api/campaigns/'+id+'/stop',{});loadCampaigns();toast('Campaign stopped','info');}
 
 // KB
 async function loadKB(){const d=await get('/api/knowledge-bases');const el=document.getElementById('kbList');if(!d.knowledge_bases.length){el.innerHTML='<div class="card" style="grid-column:1/-1;"><div class="empty"><span class="ei"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg></span><p>No knowledge sources added.</p><button class="btn btn-p" onclick="openM(\'mKB\')">Add Knowledge</button></div></div>';return;}
