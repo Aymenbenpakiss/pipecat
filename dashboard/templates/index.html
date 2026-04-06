@@ -362,6 +362,24 @@ tbody tr:nth-child(even) td { background:rgba(255,255,255,.01); }
 
 </div>
 
+<!-- ========== LEAD DETAIL ========== -->
+<div class="page" id="p-lead-detail">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+  <button class="btn btn-o btn-s" onclick="go('leads')"><svg viewBox="0 0 24 24" width="12" height="12" stroke="currentColor" fill="none" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg> Back to Contacts</button>
+  <div style="display:flex;gap:8px;">
+    <button class="btn btn-g" id="ldCallBtn" onclick="callLeadFromDetail()"><svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg> Call Lead</button>
+  </div>
+</div>
+<div class="card" id="ldProfile"></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+  <div class="card"><div class="card-t">Call History</div><div class="tw"><table><thead><tr><th>Date</th><th>Direction</th><th>Duration</th><th>Status</th><th>Sentiment</th><th>Outcome</th></tr></thead><tbody id="ldCalls"></tbody></table></div></div>
+  <div class="card"><div class="card-t">Activity Timeline</div><div id="ldTimeline" style="font-size:12px;"></div></div>
+</div>
+<div class="card"><div class="card-t" style="display:flex;justify-content:space-between;">Notes <button class="btn btn-o btn-s" onclick="addLeadNote()">Add Note</button></div><div id="ldNotes" style="font-size:12px;white-space:pre-wrap;color:var(--text2);"></div></div>
+<div class="card"><div class="card-t">Campaign Memberships</div><div id="ldCampaigns" style="font-size:12px;"></div></div>
+<div id="ldMonitor" style="display:none;"></div>
+</div>
+
 <!-- ===== MODALS ===== -->
 <div class="mo" id="mAssist"><div class="mo-c"><h3><svg viewBox="0 0 24 24" width="18" height="18" stroke="var(--accent)" fill="none" stroke-width="2"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg> Create Assistant</h3>
 <div class="fr"><label>Name *</label><input id="maName" placeholder="Sales Agent, Support Bot..."></div>
@@ -443,6 +461,14 @@ function stab(el,id){el.parentElement.querySelectorAll('.tab').forEach(t=>t.clas
 
 // NAV
 function go(p){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.ni').forEach(x=>x.classList.remove('active'));const pg=document.getElementById('p-'+p);if(pg)pg.classList.add('active');document.querySelectorAll('.ni').forEach(n=>{const txt=n.querySelector('.nav-text');if(txt){const t=txt.textContent.toLowerCase();const map={dashboard:'dashboard',analytics:'analytics',assistants:'assistants',phones:'phone numbers',kb:'knowledge base',calls:'call logs',leads:'contacts',campaigns:'campaigns',webhooks:'webhooks',settings:'settings',logs:'logs'};if(map[p]&&t===map[p])n.classList.add('active');}});
+if(p==='lead-detail'){
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+  document.getElementById('p-lead-detail').classList.add('active');
+  document.getElementById('pgTitle').textContent='Lead Detail';
+  if(_panelLeadId)loadLeadDetail(_panelLeadId);
+  else if(_detailLeadId)loadLeadDetail(_detailLeadId);
+  return;
+}
 const titles={dashboard:'Dashboard',analytics:'Analytics',assistants:'Assistants',phones:'Phone Numbers',kb:'Knowledge Base',calls:'Call Logs',leads:'Contacts',campaigns:'Campaigns',webhooks:'Webhooks',settings:'Settings',logs:'Logs'};
 document.getElementById('pgTitle').textContent=titles[p]||p;
 if(p==='assistants')loadAssistants();if(p==='phones')loadPhones();if(p==='calls')loadCalls();if(p==='leads')loadLeads();if(p==='campaigns')loadCampaigns();if(p==='kb')loadKB();if(p==='webhooks')loadWebhooks();if(p==='analytics')loadAnalytics();if(p==='settings'){loadApiKeys();refreshStatus();}if(p==='logs')refreshLogs();}
@@ -523,6 +549,45 @@ async function openLeadPanel(id){
   document.getElementById('leadPanel').style.display='block';
 }
 function closeLeadPanel(){document.getElementById('leadPanel').style.display='none';_panelLeadId=null;}
+
+// LEAD DETAIL PAGE
+let _detailLeadId=null;
+async function loadLeadDetail(id){
+  _detailLeadId=id;
+  const d=await get('/api/leads/'+id+'/detail');
+  if(d.error){toast('Lead not found','error');go('leads');return;}
+  document.getElementById('ldProfile').innerHTML='<div style="display:flex;justify-content:space-between;align-items:start;"><div><h2 style="font-size:20px;margin-bottom:4px;">'+e(d.first_name)+' '+e(d.last_name||'')+'</h2><p style="color:var(--text2);font-size:13px;">'+e(d.title||'')+' '+(d.company?'at '+e(d.company):'')+'</p><div style="margin-top:8px;display:flex;gap:8px;align-items:center;">'+bd(d.status)+' <span style="font-size:12px;color:var(--text2);">Score: <strong>'+d.score+'</strong></span></div></div><div style="text-align:right;font-size:12px;color:var(--text2);"><div style="font-family:monospace;font-size:14px;margin-bottom:4px;">'+e(d.phone)+'</div><div>'+e(d.email||'')+'</div><div style="margin-top:4px;">Source: '+bd(d.source)+'</div>'+(d.tags?'<div style="margin-top:4px;">'+d.tags.split(',').map(t=>'<span style="background:var(--accent-bg);color:var(--accent);padding:2px 8px;border-radius:10px;font-size:10px;margin:2px;">'+e(t.trim())+'</span>').join('')+'</div>':'')+'</div></div>';
+  const ct=document.getElementById('ldCalls');
+  if(d.calls&&d.calls.length){
+    ct.innerHTML=d.calls.map(c=>'<tr><td style="font-size:11px;">'+fmt(c.started_at)+'</td><td>'+bd(c.direction)+'</td><td>'+dur(c.duration_seconds)+'</td><td>'+bd(c.status)+'</td><td>'+(c.sentiment?bd(c.sentiment):'-')+'</td><td>'+(c.outcome?bd(c.outcome):'-')+'</td></tr>').join('');
+  } else {
+    ct.innerHTML='<tr><td colspan="6"><div class="empty"><p>No calls yet</p></div></td></tr>';
+  }
+  const tl=document.getElementById('ldTimeline');
+  let events=[];
+  if(d.calls){d.calls.forEach(c=>{events.push({ts:c.started_at,html:'<span style="color:var(--text3);">Call</span> '+bd(c.status)+(c.summary?' — '+e(c.summary.substring(0,80)):'')});});}
+  events.push({ts:d.created_at,html:'<span style="color:var(--blue);">Lead created</span> ('+d.source+')'});
+  events.sort((a,b)=>new Date(b.ts)-new Date(a.ts));
+  tl.innerHTML=events.length?events.map(ev=>'<div style="padding:8px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;"><span>'+ev.html+'</span><span style="color:var(--text3);font-size:11px;">'+fmt(ev.ts)+'</span></div>').join(''):'<div class="empty"><p>No activity</p></div>';
+  document.getElementById('ldNotes').textContent=d.notes||'No notes yet.';
+  const cp=document.getElementById('ldCampaigns');
+  if(d.campaigns&&d.campaigns.length){
+    cp.innerHTML=d.campaigns.map(c=>'<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);">'+e(c.campaign_name)+' '+bd(c.status)+'<span style="color:var(--text2);">Attempts: '+c.attempts+'</span></div>').join('');
+  } else {
+    cp.innerHTML='<div style="color:var(--text3);padding:8px;">Not assigned to any campaigns</div>';
+  }
+}
+async function addLeadNote(){
+  if(!_detailLeadId)return;
+  const note=prompt('Enter note:');
+  if(!note)return;
+  const current=document.getElementById('ldNotes').textContent;
+  const ts=new Date().toLocaleString();
+  const updated=(current==='No notes yet.'?'':current+'\n\n')+'['+ts+'] '+note;
+  await put('/api/leads/'+_detailLeadId,{notes:updated});
+  loadLeadDetail(_detailLeadId);
+  toast('Note added');
+}
 
 // CAMPAIGNS
 async function loadCampaigns(){const d=await get('/api/campaigns');const el=document.getElementById('campList');if(!d.campaigns.length){el.innerHTML='<div class="card"><div class="empty"><span class="ei"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1"><path d="m3 11 18-5v12L3 13v-2z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></span><p>No campaigns yet.</p><button class="btn btn-p" onclick="openM(\'mCamp\')">Create Campaign</button></div></div>';return;}
