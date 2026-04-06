@@ -667,6 +667,81 @@ async def import_leads(file: UploadFile = File(...), db: Session = Depends(get_d
     return {"imported": count}
 
 
+@app.get("/api/leads/{lid}/detail")
+async def get_lead_detail(lid: int, db: Session = Depends(get_db)):
+    """Full lead detail with call history and campaign memberships."""
+    l = db.query(Lead).filter(Lead.id == lid).first()
+    if not l:
+        return {"error": "Not found"}
+
+    fields = [
+        "id",
+        "first_name",
+        "last_name",
+        "phone",
+        "email",
+        "company",
+        "title",
+        "source",
+        "status",
+        "score",
+        "notes",
+        "tags",
+        "total_calls",
+        "last_contacted",
+        "created_at",
+        "updated_at",
+    ]
+    lead_data = _serialize(l, fields)
+
+    # Call history
+    calls = (
+        db.query(CallLog)
+        .filter(CallLog.lead_id == lid)
+        .order_by(CallLog.started_at.desc())
+        .limit(50)
+        .all()
+    )
+    call_fields = [
+        "id",
+        "call_id",
+        "assistant_id",
+        "direction",
+        "from_number",
+        "to_number",
+        "status",
+        "started_at",
+        "ended_at",
+        "duration_seconds",
+        "transcript",
+        "summary",
+        "sentiment",
+        "outcome",
+        "cost",
+    ]
+    lead_data["calls"] = []
+    for c in calls:
+        cd = _serialize(c, call_fields)
+        cd["assistant_name"] = c.assistant.name if c.assistant else ""
+        lead_data["calls"].append(cd)
+
+    # Campaign memberships
+    memberships = db.query(CampaignLead).filter(CampaignLead.lead_id == lid).all()
+    lead_data["campaigns"] = []
+    for cl in memberships:
+        lead_data["campaigns"].append(
+            {
+                "campaign_id": cl.campaign_id,
+                "campaign_name": cl.campaign.name if cl.campaign else "",
+                "status": cl.status,
+                "attempts": cl.attempts,
+                "outcome": cl.outcome,
+            }
+        )
+
+    return lead_data
+
+
 # ===========================================================================
 # CAMPAIGNS
 # ===========================================================================

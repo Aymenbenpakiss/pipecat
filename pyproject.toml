@@ -213,6 +213,7 @@ ignore = [
 # Skip specific rules for generated protobuf files
 "**/*_pb2.py" = ["D"]
 "src/pipecat/services/__init__.py" = ["D"]
+"dashboard/**/*.py" = ["D"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
