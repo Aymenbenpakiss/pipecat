@@ -272,12 +272,16 @@ async def outbound_ws(websocket: WebSocket, call_id: str):
             voice_id = "71a7ad14-091c-4e8e-a314-022ece01c121"
             llm_model = "gpt-4o-mini"
 
+        from monitor import AudioTapProcessor
+
+        tap = AudioTapProcessor(call_id=call_sid)
+
         call_params = CallParams(
             system_prompt=system_prompt,
             voice_id=voice_id,
             llm_model=llm_model,
             greeting=greeting,
-            tap_processor=None,
+            tap_processor=tap,
             call_id=call_sid,
         )
 

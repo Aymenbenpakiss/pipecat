@@ -41,6 +41,7 @@ from models import (  # noqa: E402
     get_db,
     init_db,
 )
+from monitor import router as monitor_router  # noqa: E402
 from outbound import router as outbound_router  # noqa: E402
 
 env_path = Path(__file__).resolve().parent.parent / ".env"
@@ -62,6 +63,7 @@ except Exception as e:
 app = FastAPI(title="VoiceRQ Platform")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 app.include_router(outbound_router)
+app.include_router(monitor_router)
 
 agent_status = {
     "running": False,
