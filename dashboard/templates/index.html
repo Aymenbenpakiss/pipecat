@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VoiceRQ Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ===== DESIGN SYSTEM ===== */
+:root {
+  --bg: #09090b; --surface: #18181b; --surface2: #27272a; --surface3: #3f3f46;
+  --border: #2e2e35; --border2: #3f3f46;
+  --text: #fafafa; --text2: #a1a1aa; --text3: #71717a;
+  --accent: #8b5cf6; --accent2: #a78bfa; --accent-bg: rgba(139,92,246,.1);
+  --green: #10b981; --green-bg: rgba(16,185,129,.1);
+  --red: #ef4444; --red-bg: rgba(239,68,68,.1);
+  --yellow: #f59e0b; --yellow-bg: rgba(245,158,11,.1);
+  --blue: #3b82f6; --blue-bg: rgba(59,130,246,.1);
+  --orange: #f97316; --orange-bg: rgba(249,115,22,.1);
+  --cyan: #06b6d4; --cyan-bg: rgba(6,182,212,.1);
+  --pink: #ec4899;
+  --radius: 10px; --radius-sm: 6px; --radius-lg: 14px;
+  --sidebar-w: 230px;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,.3);
+  --shadow-md: 0 4px 12px rgba(0,0,0,.25);
+  --shadow-lg: 0 8px 30px rgba(0,0,0,.35);
+  --shadow-glow: 0 0 20px rgba(139,92,246,.15);
+  --t-fast: 150ms ease; --t: 200ms ease; --t-slow: 300ms ease;
+}
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Inter',system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); display:flex; min-height:100vh; font-size:14px; line-height:1.5; -webkit-font-smoothing:antialiased; }
+::selection { background:var(--accent); color:#fff; }
+::-webkit-scrollbar { width:5px; } ::-webkit-scrollbar-track { background:transparent; } ::-webkit-scrollbar-thumb { background:var(--surface3); border-radius:3px; }
+:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:4px; }
+
+/* ===== SVG ICONS ===== */
+.icon { display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; flex-shrink:0; }
+.icon svg { width:100%; height:100%; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.icon-sm svg { width:14px; height:14px; }
+.icon-lg { width:40px; height:40px; }
+.icon-lg svg { width:40px; height:40px; stroke-width:1.5; }
+
+/* ===== SIDEBAR ===== */
+.sb { width:var(--sidebar-w); background:var(--surface); border-right:1px solid var(--border); position:fixed; top:0; left:0; bottom:0; display:flex; flex-direction:column; z-index:100; transition:width var(--t-slow); }
+.sb-logo { padding:20px; font-size:17px; font-weight:800; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:10px; letter-spacing:-.3px; }
+.sb-logo .logo-icon { width:28px; height:28px; background:linear-gradient(135deg,var(--accent),var(--blue)); border-radius:8px; display:flex; align-items:center; justify-content:center; }
+.sb-logo .logo-icon svg { width:16px; height:16px; stroke:#fff; fill:none; stroke-width:2.5; }
+.sb-nav { flex:1; padding:8px 10px; overflow-y:auto; }
+.sb-section { font-size:10px; text-transform:uppercase; letter-spacing:1.2px; color:var(--text3); padding:16px 12px 6px; font-weight:600; }
+.ni { display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:8px; cursor:pointer; font-size:13px; color:var(--text2); transition:all var(--t); margin-bottom:1px; position:relative; border:1px solid transparent; }
+.ni:hover { background:var(--surface2); color:var(--text); }
+.ni.active { background:var(--accent-bg); color:var(--accent); font-weight:600; border-color:rgba(139,92,246,.15); }
+.ni.active::before { content:''; position:absolute; left:-10px; top:50%; transform:translateY(-50%); width:3px; height:20px; background:var(--accent); border-radius:0 3px 3px 0; }
+.ni .badge { margin-left:auto; background:var(--accent); color:#fff; font-size:10px; padding:1px 7px; border-radius:10px; font-weight:600; min-width:20px; text-align:center; }
+.sb-ft { padding:14px 16px; border-top:1px solid var(--border); font-size:12px; color:var(--text2); display:flex; align-items:center; gap:8px; }
+.dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+.dot.on { background:var(--green); box-shadow:0 0 8px var(--green); animation:pulse-glow 2s infinite; }
+.dot.off { background:var(--red); }
+@keyframes pulse-glow { 0%,100%{box-shadow:0 0 8px var(--green);} 50%{box-shadow:0 0 16px var(--green);} }
+
+/* ===== MAIN ===== */
+.main { margin-left:var(--sidebar-w); flex:1; min-height:100vh; transition:margin var(--t-slow); }
+.topbar { display:flex; align-items:center; justify-content:space-between; padding:14px 24px; border-bottom:1px solid var(--border); background:var(--surface); position:sticky; top:0; z-index:50; backdrop-filter:blur(12px); background:rgba(24,24,27,.85); }
+.topbar h2 { font-size:16px; font-weight:700; letter-spacing:-.2px; }
+.topbar-r { display:flex; gap:8px; align-items:center; }
+
+/* ===== PAGES ===== */
+.page { display:none; padding:20px 24px; animation:fadeIn .25s ease; }
+.page.active { display:block; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(6px);} to{opacity:1;transform:translateY(0);} }
+
+/* ===== CARDS ===== */
+.card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:18px; margin-bottom:14px; box-shadow:var(--shadow-sm); transition:box-shadow var(--t), border-color var(--t); }
+.card:hover { border-color:var(--border2); }
+.card-t { font-size:13px; font-weight:600; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; color:var(--text2); }
+.card-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:14px; }
+
+/* ===== STAT CARDS ===== */
+.stats-row { display:grid; grid-template-columns:repeat(6,1fr); gap:12px; margin-bottom:18px; }
+.sc { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:16px; position:relative; overflow:hidden; transition:all var(--t); cursor:default; }
+.sc::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background:linear-gradient(90deg,var(--accent),var(--blue)); opacity:.6; }
+.sc:hover { border-color:var(--border2); box-shadow:var(--shadow-md); transform:translateY(-1px); }
+.sc .lb { font-size:10px; color:var(--text3); text-transform:uppercase; letter-spacing:.8px; margin-bottom:6px; font-weight:600; }
+.sc .val { font-size:26px; font-weight:700; letter-spacing:-.5px; }
+.sc .sub { font-size:11px; color:var(--text2); margin-top:3px; }
+
+/* ===== FORMS ===== */
+label { display:block; font-size:11px; color:var(--text2); margin-bottom:5px; font-weight:500; text-transform:uppercase; letter-spacing:.5px; }
+input, textarea, select { width:100%; padding:9px 12px; background:var(--bg); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text); font-size:13px; font-family:inherit; outline:none; transition:all var(--t); }
+input:focus, textarea:focus, select:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(139,92,246,.15); }
+input::placeholder, textarea::placeholder { color:var(--text3); }
+textarea { resize:vertical; min-height:60px; }
+.fr { margin-bottom:12px; } .fg { display:grid; grid-template-columns:1fr 1fr; gap:12px; } .fg3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; }
+
+/* ===== BUTTONS ===== */
+.btn { padding:8px 18px; border:none; border-radius:var(--radius-sm); font-size:12px; font-weight:600; cursor:pointer; transition:all var(--t); display:inline-flex; align-items:center; gap:6px; font-family:inherit; position:relative; }
+.btn:active { transform:scale(.97); }
+.btn-p { background:var(--accent); color:#fff; box-shadow:0 1px 3px rgba(139,92,246,.3); } .btn-p:hover { background:var(--accent2); box-shadow:0 4px 12px rgba(139,92,246,.25); transform:translateY(-1px); }
+.btn-g { background:var(--green); color:#fff; } .btn-g:hover { box-shadow:0 4px 12px rgba(16,185,129,.25); transform:translateY(-1px); }
+.btn-r { background:var(--red); color:#fff; } .btn-r:hover { box-shadow:0 4px 12px rgba(239,68,68,.2); }
+.btn-o { background:transparent; color:var(--text2); border:1px solid var(--border); } .btn-o:hover { border-color:var(--text3); color:var(--text); background:var(--surface2); }
+.btn-s { padding:6px 14px; font-size:11px; }
+.btn:disabled { opacity:.35; cursor:not-allowed; transform:none !important; }
+.btn .spinner { width:14px; height:14px; border:2px solid rgba(255,255,255,.3); border-top-color:#fff; border-radius:50%; animation:spin .6s linear infinite; display:none; }
+.btn.loading .spinner { display:block; }
+@keyframes spin { to{transform:rotate(360deg);} }
+
+/* ===== TABLE ===== */
+.tw { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; font-size:12px; }
+th { text-align:left; padding:10px 12px; font-size:10px; text-transform:uppercase; letter-spacing:.6px; color:var(--text3); border-bottom:2px solid var(--border); font-weight:600; position:sticky; top:0; background:var(--surface); }
+td { padding:10px 12px; border-bottom:1px solid var(--border); transition:background var(--t-fast); }
+tr:hover td { background:var(--surface2); }
+tbody tr:nth-child(even) td { background:rgba(255,255,255,.01); }
+
+/* ===== BADGES ===== */
+.bd { display:inline-flex; align-items:center; gap:4px; padding:3px 10px; border-radius:20px; font-size:10px; font-weight:600; letter-spacing:.3px; }
+.bd::before { content:''; width:5px; height:5px; border-radius:50%; flex-shrink:0; }
+.bd-active::before,.bd-completed::before,.bd-converted::before,.bd-positive::before,.bd-ready::before { background:var(--green); }
+.bd-active,.bd-completed,.bd-converted,.bd-positive,.bd-ready { background:var(--green-bg); color:var(--green); }
+.bd-new::before,.bd-queued::before,.bd-pending::before,.bd-draft::before { background:var(--blue); }
+.bd-new,.bd-queued,.bd-pending,.bd-draft { background:var(--blue-bg); color:var(--blue); }
+.bd-contacted::before,.bd-in-progress::before,.bd-ringing::before,.bd-calling::before,.bd-scheduled::before { background:var(--yellow); }
+.bd-contacted,.bd-in-progress,.bd-ringing,.bd-calling,.bd-scheduled { background:var(--yellow-bg); color:var(--yellow); }
+.bd-qualified::before,.bd-interested::before,.bd-testing::before { background:var(--accent); }
+.bd-qualified,.bd-interested,.bd-testing { background:var(--accent-bg); color:var(--accent); }
+.bd-inactive::before,.bd-lost::before,.bd-failed::before,.bd-error::before,.bd-no-answer::before,.bd-negative::before,.bd-revoked::before,.bd-dnc::before { background:var(--red); }
+.bd-inactive,.bd-lost,.bd-failed,.bd-error,.bd-no-answer,.bd-negative,.bd-revoked,.bd-dnc { background:var(--red-bg); color:var(--red); }
+.bd-paused::before,.bd-neutral::before,.bd-callback::before,.bd-not-interested::before,.bd-text::before,.bd-url::before { background:var(--text3); }
+.bd-paused,.bd-neutral,.bd-callback,.bd-not-interested,.bd-text,.bd-url { background:rgba(113,113,122,.12); color:var(--text2); }
+.bd-inbound { background:var(--cyan-bg); color:var(--cyan); } .bd-inbound::before { background:var(--cyan); }
+.bd-outbound { background:var(--orange-bg); color:var(--orange); } .bd-outbound::before { background:var(--orange); }
+.bd-both { background:var(--accent-bg); color:var(--accent); } .bd-both::before { background:var(--accent); }
+
+/* ===== MODAL ===== */
+.mo { display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,.6); backdrop-filter:blur(4px); z-index:200; align-items:center; justify-content:center; }
+.mo.active { display:flex; }
+.mo-c { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); padding:24px; width:560px; max-width:92vw; max-height:85vh; overflow-y:auto; box-shadow:var(--shadow-lg); animation:slideUp .2s ease; }
+.mo-c h3 { font-size:16px; margin-bottom:16px; font-weight:700; display:flex; align-items:center; gap:8px; }
+@keyframes slideUp { from{opacity:0;transform:translateY(16px);} to{opacity:1;transform:translateY(0);} }
+
+/* ===== TOAST ===== */
+.toast-container { position:fixed; top:16px; right:16px; z-index:300; display:flex; flex-direction:column; gap:8px; }
+.toast { padding:12px 16px; border-radius:var(--radius-sm); font-size:13px; font-weight:500; display:flex; align-items:center; gap:8px; box-shadow:var(--shadow-lg); animation:toastIn .3s ease; min-width:240px; }
+.toast-success { background:#065f46; color:#6ee7b7; border:1px solid #10b981; }
+.toast-error { background:#7f1d1d; color:#fca5a5; border:1px solid #ef4444; }
+.toast-info { background:#1e3a5f; color:#93c5fd; border:1px solid #3b82f6; }
+@keyframes toastIn { from{opacity:0;transform:translateX(20px);} to{opacity:1;transform:translateX(0);} }
+
+/* ===== TABS ===== */
+.tabs { display:flex; gap:0; border-bottom:2px solid var(--border); margin-bottom:16px; }
+.tab { padding:10px 18px; font-size:13px; font-weight:500; color:var(--text3); cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-2px; transition:all var(--t); display:flex; align-items:center; gap:6px; }
+.tab:hover { color:var(--text2); } .tab.active { color:var(--accent); border-color:var(--accent); font-weight:600; }
+.tab-content { display:none; animation:fadeIn .2s ease; } .tab-content.active { display:block; }
+
+/* ===== SEARCH ===== */
+.search-r { display:flex; gap:8px; margin-bottom:14px; }
+.search-wrap { flex:1; position:relative; }
+.search-wrap input { padding-left:36px; }
+.search-wrap .search-icon { position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--text3); pointer-events:none; }
+.search-wrap .search-icon svg { width:14px; height:14px; }
+
+/* ===== CHART ===== */
+.chart-bar { display:flex; align-items:flex-end; gap:4px; height:90px; padding-top:10px; }
+.chart-bar .bar { flex:1; background:linear-gradient(180deg,var(--accent),var(--blue)); border-radius:4px 4px 0 0; min-height:3px; transition:height .4s ease; position:relative; }
+.chart-bar .bar:hover { filter:brightness(1.2); }
+.chart-bar .bar-label { text-align:center; font-size:9px; color:var(--text3); margin-top:4px; }
+
+/* ===== EMPTY STATE ===== */
+.empty { text-align:center; padding:36px; color:var(--text3); }
+.empty .ei { margin-bottom:10px; display:block; color:var(--text3); }
+.empty .ei svg { width:48px; height:48px; stroke-width:1; }
+.empty p { margin-bottom:14px; font-size:13px; }
+
+/* ===== KEY CHIP ===== */
+.kc { display:inline-flex; align-items:center; gap:4px; padding:3px 10px; border-radius:20px; font-size:10px; font-weight:600; margin:2px; }
+.kc.ok { background:var(--green-bg); color:var(--green); border:1px solid rgba(16,185,129,.2); }
+.kc.no { background:var(--red-bg); color:var(--red); border:1px solid rgba(239,68,68,.2); }
+
+/* ===== PIPELINE ===== */
+.pipe { display:flex; gap:3px; height:24px; border-radius:6px; overflow:hidden; background:var(--surface2); }
+.pipe > div { transition:flex var(--t-slow); }
+.pipe-leg { display:flex; gap:14px; font-size:11px; margin-top:8px; flex-wrap:wrap; }
+
+/* ===== LOG VIEWER ===== */
+.log-v { background:var(--bg); border:1px solid var(--border); border-radius:var(--radius-sm); height:240px; overflow-y:auto; padding:10px; font-family:'JetBrains Mono',monospace,ui-monospace; font-size:11px; line-height:1.6; }
+.log-ts { color:var(--text3); } .log-INFO { color:var(--blue); } .log-WARNING { color:var(--yellow); } .log-ERROR { color:var(--red); }
+
+/* ===== LOADING ===== */
+.loading-spinner { width:32px; height:32px; border:3px solid var(--border); border-top-color:var(--accent); border-radius:50%; animation:spin .7s linear infinite; margin:20px auto; }
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:1200px) { .stats-row { grid-template-columns:repeat(3,1fr); } }
+@media(max-width:768px) {
+  .sb { width:60px; } .sb .nav-text,.sb-section,.sb .badge,.sb-ft span:not(.dot),.sb-logo span { display:none; }
+  .sb-logo { justify-content:center; padding:16px 8px; }
+  .main { margin-left:60px; } .stats-row { grid-template-columns:1fr 1fr; } .fg,.fg3 { grid-template-columns:1fr; }
+  .topbar { padding:12px 16px; } .page { padding:16px; }
+}
+@media(max-width:480px) { .stats-row { grid-template-columns:1fr; } .card-grid { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+
+<div class="toast-container" id="toasts"></div>
+
+<!-- SIDEBAR -->
+<nav class="sb" role="navigation" aria-label="Main navigation">
+  <div class="sb-logo">
+    <div class="logo-icon"><svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></div>
+    <span>VoiceRQ</span>
+  </div>
+  <div class="sb-nav">
+    <div class="sb-section">Overview</div>
+    <div class="ni active" onclick="go('dashboard')" role="button" tabindex="0"><span class="icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span><span class="nav-text">Dashboard</span></div>
+    <div class="ni" onclick="go('analytics')" role="button" tabindex="0"><span class="icon"><svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span><span class="nav-text">Analytics</span></div>
+    <div class="sb-section">Build</div>
+    <div class="ni" onclick="go('assistants')" role="button" tabindex="0"><span class="icon"><svg viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg></span><span class="nav-text">Assistants</span><span class="badge" id="bAssist">0</span></div>
+    <div class="ni" onclick="go('phones')" role="button" tabindex="0"><span class="icon"><svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span><span class="nav-text">Phone Numbers</span></div>
+    <div class="ni" onclick="go('kb')" role="button" tabindex="0"><span class="icon"><svg viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg></span><span class="nav-text">Knowledge Base</span></div>
+    <div class="sb-section">Engage</div>
+    <div class="ni" onclick="go('calls')" role="button" tabindex="0"><span class="icon"><svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/><path d="M14.05 2a9 9 0 0 1 8 7.94"/><path d="M14.05 6A5 5 0 0 1 18 10"/></svg></span><span class="nav-text">Call Logs</span><span class="badge" id="bCalls">0</span></div>
+    <div class="ni" onclick="go('leads')" role="button" tabindex="0"><span class="icon"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span class="nav-text">Contacts</span><span class="badge" id="bLeads">0</span></div>
+    <div class="ni" onclick="go('campaigns')" role="button" tabindex="0"><span class="icon"><svg viewBox="0 0 24 24"><path d="m3 11 18-5v12L3 13v-2z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></span><span class="nav-text">Campaigns</span></div>
+    <div class="sb-section">Configure</div>
+    <div class="ni" onclick="go('webhooks')" role="button" tabindex="0"><span class="icon"><svg viewBox="0 0 24 24"><path d="M18 16.98h-5.99c-1.1 0-1.95.94-2.48 1.9A4 4 0 0 1 2 17c.01-.7.2-1.4.57-2"/><path d="m6 17 3.13-5.78c.53-.97.1-2.18-.5-3.1a4 4 0 1 1 6.89-4.06"/><path d="m12 6 3.13 5.73C15.66 12.7 16.9 13 18 13a4 4 0 0 1 0 8H12"/></svg></span><span class="nav-text">Webhooks</span></div>
+    <div class="ni" onclick="go('settings')" role="button" tabindex="0"><span class="icon"><svg viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></span><span class="nav-text">Settings</span></div>
+    <div class="ni" onclick="go('logs')" role="button" tabindex="0"><span class="icon"><svg viewBox="0 0 24 24"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg></span><span class="nav-text">Logs</span></div>
+  </div>
+  <div class="sb-ft"><span class="dot off" id="sDot"></span><span id="sTxt">Offline</span></div>
+</nav>
+
+<!-- MAIN -->
+<div class="main">
+<div class="topbar"><h2 id="pgTitle">Dashboard</h2><div class="topbar-r"><button class="btn btn-g btn-s" id="gStart" onclick="startAgent()"><svg viewBox="0 0 24 24" width="12" height="12" stroke="currentColor" fill="none" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg> Start Agent</button><button class="btn btn-r btn-s" id="gStop" onclick="stopAgent()" disabled><svg viewBox="0 0 24 24" width="12" height="12" stroke="currentColor" fill="none" stroke-width="2.5"><rect x="3" y="3" width="18" height="18" rx="2"/></svg> Stop Agent</button></div></div>
+
+<!-- ========== DASHBOARD ========== -->
+<div class="page active" id="p-dashboard">
+<div class="stats-row" id="dStats"></div>
+<div class="card-grid">
+  <div class="card"><div class="card-t">Call Volume (7 days)</div><div class="chart-bar" id="dChart"></div></div>
+  <div class="card"><div class="card-t">Lead Pipeline</div><div class="pipe" id="dPipe"></div><div class="pipe-leg" id="dPipeLeg"></div></div>
+  <div class="card"><div class="card-t">Service Status</div><div id="dServices"></div></div>
+  <div class="card"><div class="card-t">Recent Calls</div><div id="dRecent"></div></div>
+</div>
+</div>
+
+<!-- ========== ANALYTICS ========== -->
+<div class="page" id="p-analytics">
+<div class="stats-row" id="aStats"></div>
+<div class="card-grid">
+  <div class="card"><div class="card-t">Call Volume Trend</div><div class="chart-bar" id="aChart" style="height:120px;"></div></div>
+  <div class="card"><div class="card-t">Sentiment Breakdown</div><div id="aSentiment"></div></div>
+  <div class="card"><div class="card-t">Outcome Distribution</div><div id="aOutcomes"></div></div>
+  <div class="card"><div class="card-t">Lead Funnel</div><div id="aFunnel"></div></div>
+</div>
+</div>
+
+<!-- ========== ASSISTANTS ========== -->
+<div class="page" id="p-assistants">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;"><p style="color:var(--text3);font-size:12px;">Configure AI voice assistants with custom prompts, voices, and models.</p><button class="btn btn-p btn-s" onclick="openM('mAssist')"><svg viewBox="0 0 24 24" width="12" height="12" stroke="currentColor" fill="none" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Create Assistant</button></div>
+<div id="assistList"></div>
+</div>
+
+<!-- ========== PHONE NUMBERS ========== -->
+<div class="page" id="p-phones">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;"><p style="color:var(--text3);font-size:12px;">Manage phone numbers and assign them to assistants.</p><button class="btn btn-p btn-s" onclick="openM('mPhone')"><svg viewBox="0 0 24 24" width="12" height="12" stroke="currentColor" fill="none" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Add Number</button></div>
+<div class="card"><div class="tw"><table><thead><tr><th>Number</th><th>Name</th><th>Provider</th><th>Direction</th><th>Assistant</th><th>Calls</th><th>Status</th><th>Actions</th></tr></thead><tbody id="phoneTable"></tbody></table></div></div>
+</div>
+
+<!-- ========== KNOWLEDGE BASE ========== -->
+<div class="page" id="p-kb">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;"><p style="color:var(--text3);font-size:12px;">Add knowledge sources for your assistants to reference during calls.</p><button class="btn btn-p btn-s" onclick="openM('mKB')"><svg viewBox="0 0 24 24" width="12" height="12" stroke="currentColor" fill="none" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Add Knowledge</button></div>
+<div class="card-grid" id="kbList"></div>
+</div>
+
+<!-- ========== CALL LOGS ========== -->
+<div class="page" id="p-calls">
+<div class="search-r"><div class="search-wrap"><span class="search-icon"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span><input id="callSearch" placeholder="Search calls..." oninput="debounceCalls()"></div><select id="callFilter" onchange="loadCalls()" style="width:140px;"><option value="">All Status</option><option value="completed">Completed</option><option value="failed">Failed</option><option value="in-progress">In Progress</option><option value="no-answer">No Answer</option></select></div>
+<div class="card"><div class="tw"><table><thead><tr><th>Date</th><th>Call ID</th><th>Assistant</th><th>Contact</th><th>Direction</th><th>Duration</th><th>Status</th><th>Sentiment</th><th>Outcome</th><th>Cost</th></tr></thead><tbody id="callTable"></tbody></table></div></div>
+</div>
+
+<!-- ========== CONTACTS ========== -->
+<div class="page" id="p-leads">
+<div class="search-r"><div class="search-wrap"><span class="search-icon"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span><input id="leadSearch" placeholder="Search contacts..." oninput="debounceLeads()"></div><select id="leadFilter" onchange="loadLeads()" style="width:130px;"><option value="">All Status</option><option value="new">New</option><option value="contacted">Contacted</option><option value="qualified">Qualified</option><option value="converted">Converted</option><option value="lost">Lost</option><option value="dnc">DNC</option></select><button class="btn btn-p btn-s" onclick="openM('mLead')"><svg viewBox="0 0 24 24" width="12" height="12" stroke="currentColor" fill="none" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Add Contact</button><label class="btn btn-o btn-s" style="cursor:pointer;"><svg viewBox="0 0 24 24" width="12" height="12" stroke="currentColor" fill="none" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Import CSV<input type="file" id="csvIn" accept=".csv" style="display:none;" onchange="importCSV(this)"></label></div>
+<div class="card"><div class="tw"><table><thead><tr><th>Name</th><th>Phone</th><th>Email</th><th>Company</th><th>Source</th><th>Score</th><th>Status</th><th>Calls</th><th>Actions</th></tr></thead><tbody id="leadTable"></tbody></table></div></div>
+<!-- Lead Slide-Out Panel -->
+<div id="leadPanel" style="display:none;position:fixed;top:0;right:0;bottom:0;width:420px;background:var(--surface);border-left:1px solid var(--border);z-index:150;box-shadow:var(--shadow-lg);overflow-y:auto;animation:slideIn .2s ease;padding:20px;">
+<style>@keyframes slideIn{from{transform:translateX(100%);}to{transform:translateX(0);}}</style>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+  <h3 id="lpName" style="font-size:16px;font-weight:700;"></h3>
+  <button class="btn btn-o btn-s" onclick="closeLeadPanel()">Close</button>
+</div>
+<div id="lpStatus" style="margin-bottom:12px;"></div>
+<div style="font-size:12px;color:var(--text2);margin-bottom:16px;">
+  <div style="margin-bottom:6px;"><strong>Phone:</strong> <span id="lpPhone" style="font-family:monospace;"></span></div>
+  <div style="margin-bottom:6px;"><strong>Email:</strong> <span id="lpEmail"></span></div>
+  <div style="margin-bottom:6px;"><strong>Company:</strong> <span id="lpCompany"></span></div>
+  <div style="margin-bottom:6px;"><strong>Title:</strong> <span id="lpTitle"></span></div>
+  <div style="margin-bottom:6px;"><strong>Source:</strong> <span id="lpSource"></span></div>
+  <div style="margin-bottom:6px;"><strong>Score:</strong> <span id="lpScore"></span></div>
+  <div><strong>Tags:</strong> <span id="lpTags"></span></div>
+</div>
+<div style="display:flex;gap:8px;margin-bottom:16px;">
+  <button class="btn btn-g" id="lpCallBtn" onclick="callLeadFromPanel()"><svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg> Call Lead</button>
+  <button class="btn btn-p btn-s" onclick="go('lead-detail')">View Full Profile</button>
+</div>
+<div class="card-t">Recent Calls</div>
+<div id="lpCalls" style="font-size:12px;"></div>
+<div class="card-t" style="margin-top:16px;">Notes</div>
+<div id="lpNotes" style="font-size:12px;color:var(--text2);white-space:pre-wrap;"></div>
+</div>
+</div>
+
+<!-- ========== CAMPAIGNS ========== -->
+<div class="page" id="p-campaigns">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;"><div></div><button class="btn btn-p btn-s" onclick="openM('mCamp')"><svg viewBox="0 0 24 24" width="12" height="12" stroke="currentColor" fill="none" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> New Campaign</button></div>
+<div id="campList"></div>
+</div>
+
+<!-- ========== WEBHOOKS ========== -->
+<div class="page" id="p-webhooks">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;"><p style="color:var(--text3);font-size:12px;">Receive real-time notifications when events occur.</p><button class="btn btn-p btn-s" onclick="openM('mWH')"><svg viewBox="0 0 24 24" width="12" height="12" stroke="currentColor" fill="none" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Add Webhook</button></div>
+<div class="card"><div class="tw"><table><thead><tr><th>Name</th><th>URL</th><th>Events</th><th>Status</th><th>Triggers</th><th>Last Status</th><th>Actions</th></tr></thead><tbody id="whTable"></tbody></table></div></div>
+</div>
+
+<!-- ========== SETTINGS ========== -->
+<div class="page" id="p-settings">
+<div class="tabs"><div class="tab active" onclick="stab(this,'st-keys')"><svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg> Provider Keys</div><div class="tab" onclick="stab(this,'st-agent')"><svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg> Default Agent</div><div class="tab" onclick="stab(this,'st-twilio')"><svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg> Twilio</div><div class="tab" onclick="stab(this,'st-api')"><svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg> API Keys</div><div class="tab" onclick="stab(this,'st-infra')"><svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg> Infrastructure</div></div>
+<div class="tab-content active" id="st-keys"><div class="card" style="max-width:500px;">
+  <div class="fr"><label>OpenAI API Key</label><input type="password" id="kOpenai" placeholder="sk-..."></div>
+  <div class="fr"><label>Deepgram API Key</label><input type="password" id="kDeepgram" placeholder="Key"></div>
+  <div class="fr"><label>Cartesia API Key</label><input type="password" id="kCartesia" placeholder="Key"></div>
+  <div class="fg"><div class="fr"><label>Twilio SID</label><input type="password" id="kTwSid" placeholder="AC..."></div><div class="fr"><label>Twilio Token</label><input type="password" id="kTwTok" placeholder="Token"></div></div>
+  <button class="btn btn-p btn-s" onclick="saveProviderKeys()">Save Keys</button>
+  <div id="keyChips" style="margin-top:10px;"></div>
+</div></div>
+<div class="tab-content" id="st-agent"><div class="card" style="max-width:500px;">
+  <div class="fr"><label>System Prompt</label><textarea id="cfgPrompt" rows="3"></textarea></div>
+  <div class="fr"><label>Greeting</label><input id="cfgGreeting"></div>
+  <div class="fg"><div class="fr"><label>LLM Model</label><select id="cfgModel"><option value="gpt-4o-mini">GPT-4o Mini</option><option value="gpt-4o">GPT-4o</option></select></div><div class="fr"><label>Voice</label><select id="cfgVoice"><option value="71a7ad14-091c-4e8e-a314-022ece01c121">British Reading Lady</option><option value="b7d50908-b17c-442d-ad8d-810c63997ed9">California Girl</option><option value="573e3144-a684-4e72-ac2b-9b2063a50b53">Wise Guide Man</option></select></div></div>
+  <button class="btn btn-p btn-s" onclick="saveConfig()">Save Config</button>
+</div></div>
+<div class="tab-content" id="st-twilio"><div class="card" style="max-width:500px;">
+  <p style="font-size:12px;color:var(--text3);margin-bottom:12px;">Your Railway URL is automatically used as the Twilio webhook endpoint.</p>
+  <div class="fr"><label>Webhook Domain</label><div style="display:flex;gap:6px;"><input id="proxyHost" placeholder="your-app.up.railway.app"><button class="btn btn-p btn-s" onclick="setupTwilio()">Set</button></div></div>
+  <div id="twInfo" style="display:none;margin-top:12px;background:var(--bg);padding:12px;border-radius:var(--radius-sm);border:1px solid var(--border);font-size:12px;"><p style="font-weight:600;margin-bottom:6px;color:var(--text2);">Webhook URL:</p><code id="twUrl" style="color:var(--accent);user-select:all;font-size:13px;"></code></div>
+</div></div>
+<div class="tab-content" id="st-api"><div class="card" style="max-width:500px;">
+  <p style="font-size:12px;color:var(--text3);margin-bottom:14px;">Generate API keys for programmatic access to VoiceRQ.</p>
+  <div style="display:flex;gap:8px;margin-bottom:14px;"><input id="apiKeyName" placeholder="Key name..." style="flex:1;"><button class="btn btn-p btn-s" onclick="createApiKey()">Generate Key</button></div>
+  <div class="tw"><table><thead><tr><th>Name</th><th>Key</th><th>Permissions</th><th>Status</th><th>Requests</th><th>Actions</th></tr></thead><tbody id="apiKeyTable"></tbody></table></div>
+</div></div>
+<div class="tab-content" id="st-infra"><div class="card" style="max-width:500px;"><div id="infraInfo"></div></div></div>
+</div>
+
+<!-- ========== LOGS ========== -->
+<div class="page" id="p-logs">
+<div class="card"><div class="card-t">Live Logs</div><div class="log-v" id="logV"></div></div>
+</div>
+
+</div>
+
+<!-- ===== MODALS ===== -->
+<div class="mo" id="mAssist"><div class="mo-c"><h3><svg viewBox="0 0 24 24" width="18" height="18" stroke="var(--accent)" fill="none" stroke-width="2"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg> Create Assistant</h3>
+<div class="fr"><label>Name *</label><input id="maName" placeholder="Sales Agent, Support Bot..."></div>
+<div class="fr"><label>Description</label><input id="maDesc"></div>
+<div class="fr"><label>System Prompt *</label><textarea id="maPrompt" rows="4" placeholder="You are a helpful AI phone assistant..."></textarea></div>
+<div class="fr"><label>Greeting</label><input id="maGreet" placeholder="Hi! Thanks for calling..."></div>
+<div class="fg3">
+  <div class="fr"><label>LLM Model</label><select id="maModel"><option value="gpt-4o-mini">GPT-4o Mini</option><option value="gpt-4o">GPT-4o</option><option value="gpt-4-turbo">GPT-4 Turbo</option></select></div>
+  <div class="fr"><label>Voice</label><select id="maVoice"><option value="71a7ad14-091c-4e8e-a314-022ece01c121">British Reading Lady</option><option value="b7d50908-b17c-442d-ad8d-810c63997ed9">California Girl</option><option value="573e3144-a684-4e72-ac2b-9b2063a50b53">Wise Guide Man</option></select></div>
+  <div class="fr"><label>Language</label><select id="maLang"><option value="en">English</option><option value="es">Spanish</option><option value="fr">French</option><option value="de">German</option><option value="ar">Arabic</option></select></div>
+</div>
+<div class="fg"><div class="fr"><label>Temperature</label><input id="maTemp" type="number" step="0.1" value="0.7"></div><div class="fr"><label>Max Duration (sec)</label><input id="maDur" type="number" value="600"></div></div>
+<div class="fr"><label>Webhook URL</label><input id="maWH" placeholder="https://..."></div>
+<div style="display:flex;gap:8px;margin-top:16px;"><button class="btn btn-p" onclick="saveAssistant()">Create Assistant</button><button class="btn btn-o" onclick="closeM('mAssist')">Cancel</button></div>
+</div></div>
+
+<div class="mo" id="mPhone"><div class="mo-c"><h3><svg viewBox="0 0 24 24" width="18" height="18" stroke="var(--accent)" fill="none" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg> Add Phone Number</h3>
+<div class="fr"><label>Phone Number *</label><input id="mpNum" placeholder="+14155551234"></div>
+<div class="fr"><label>Friendly Name</label><input id="mpName" placeholder="Main Line"></div>
+<div class="fg"><div class="fr"><label>Provider</label><select id="mpProv"><option value="twilio">Twilio</option><option value="vonage">Vonage</option><option value="telnyx">Telnyx</option></select></div><div class="fr"><label>Direction</label><select id="mpDir"><option value="both">Both</option><option value="inbound">Inbound</option><option value="outbound">Outbound</option></select></div></div>
+<div style="display:flex;gap:8px;margin-top:16px;"><button class="btn btn-p" onclick="savePhone()">Add Number</button><button class="btn btn-o" onclick="closeM('mPhone')">Cancel</button></div>
+</div></div>
+
+<div class="mo" id="mLead"><div class="mo-c"><h3><svg viewBox="0 0 24 24" width="18" height="18" stroke="var(--accent)" fill="none" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg> Add Contact</h3>
+<div class="fg"><div class="fr"><label>First Name *</label><input id="mlFirst"></div><div class="fr"><label>Last Name</label><input id="mlLast"></div></div>
+<div class="fr"><label>Phone *</label><input id="mlPhone" placeholder="+1..."></div>
+<div class="fg"><div class="fr"><label>Email</label><input id="mlEmail" type="email"></div><div class="fr"><label>Company</label><input id="mlComp"></div></div>
+<div class="fr"><label>Title</label><input id="mlTitle"></div>
+<div class="fr"><label>Notes</label><textarea id="mlNotes"></textarea></div>
+<div style="display:flex;gap:8px;margin-top:16px;"><button class="btn btn-p" onclick="saveLead()">Save Contact</button><button class="btn btn-o" onclick="closeM('mLead')">Cancel</button></div>
+</div></div>
+
+<div class="mo" id="mCamp"><div class="mo-c"><h3><svg viewBox="0 0 24 24" width="18" height="18" stroke="var(--accent)" fill="none" stroke-width="2"><path d="m3 11 18-5v12L3 13v-2z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg> Create Campaign</h3>
+<div class="fr"><label>Name *</label><input id="mcName"></div>
+<div class="fr"><label>Description</label><textarea id="mcDesc"></textarea></div>
+<div class="fg"><div class="fr"><label>Type</label><select id="mcType"><option value="outbound">Outbound</option><option value="inbound">Inbound</option></select></div><div class="fr"><label>Max Calls/Day</label><input id="mcMax" type="number" value="100"></div></div>
+<div class="fg"><div class="fr"><label>Call Window Start</label><input id="mcStart" value="09:00"></div><div class="fr"><label>Call Window End</label><input id="mcEnd" value="17:00"></div></div>
+<div style="display:flex;gap:8px;margin-top:16px;"><button class="btn btn-p" onclick="saveCampaign()">Create Campaign</button><button class="btn btn-o" onclick="closeM('mCamp')">Cancel</button></div>
+</div></div>
+
+<div class="mo" id="mKB"><div class="mo-c"><h3><svg viewBox="0 0 24 24" width="18" height="18" stroke="var(--accent)" fill="none" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg> Add Knowledge Source</h3>
+<div class="fr"><label>Name *</label><input id="mkName"></div>
+<div class="fr"><label>Description</label><input id="mkDesc"></div>
+<div class="fr"><label>Type</label><select id="mkType" onchange="toggleKBType()"><option value="text">Text</option><option value="url">URL</option></select></div>
+<div class="fr" id="mkTextWrap"><label>Content</label><textarea id="mkContent" rows="6" placeholder="Paste your knowledge text here..."></textarea></div>
+<div class="fr" id="mkUrlWrap" style="display:none;"><label>URL</label><input id="mkUrl" placeholder="https://..."></div>
+<div style="display:flex;gap:8px;margin-top:16px;"><button class="btn btn-p" onclick="saveKB()">Add Knowledge</button><button class="btn btn-o" onclick="closeM('mKB')">Cancel</button></div>
+</div></div>
+
+<div class="mo" id="mWH"><div class="mo-c"><h3><svg viewBox="0 0 24 24" width="18" height="18" stroke="var(--accent)" fill="none" stroke-width="2"><path d="M18 16.98h-5.99c-1.1 0-1.95.94-2.48 1.9A4 4 0 0 1 2 17c.01-.7.2-1.4.57-2"/><path d="m6 17 3.13-5.78c.53-.97.1-2.18-.5-3.1a4 4 0 1 1 6.89-4.06"/><path d="m12 6 3.13 5.73C15.66 12.7 16.9 13 18 13a4 4 0 0 1 0 8H12"/></svg> Add Webhook</h3>
+<div class="fr"><label>Name *</label><input id="mwName" placeholder="My Webhook"></div>
+<div class="fr"><label>URL *</label><input id="mwUrl" placeholder="https://..."></div>
+<div class="fr"><label>Events</label><input id="mwEvents" value="call.started,call.ended"></div>
+<div style="display:flex;gap:8px;margin-top:16px;"><button class="btn btn-p" onclick="saveWebhook()">Add Webhook</button><button class="btn btn-o" onclick="closeM('mWH')">Cancel</button></div>
+</div></div>
+
+<script>
+const A='';let _lt,_ct;
+async function post(u,d){return(await fetch(A+u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)})).json();}
+async function put(u,d){return(await fetch(A+u,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)})).json();}
+async function del(u){return(await fetch(A+u,{method:'DELETE'})).json();}
+async function get(u){return(await fetch(A+u)).json();}
+function e(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML;}
+function bd(s){return'<span class="bd bd-'+s+'">'+s+'</span>';}
+function fmt(iso){if(!iso)return'-';const d=new Date(iso);return d.toLocaleDateString()+' '+d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});}
+function dur(s){if(!s)return'-';const m=Math.floor(s/60),sc=Math.floor(s%60);return m+'m '+sc+'s';}
+
+// TOAST
+function toast(msg,type='success'){const c=document.getElementById('toasts');const t=document.createElement('div');t.className='toast toast-'+type;t.textContent=msg;c.appendChild(t);setTimeout(()=>{t.style.opacity='0';t.style.transform='translateX(20px)';t.style.transition='all .3s';setTimeout(()=>t.remove(),300);},3000);}
+
+// MODAL
+function openM(id){document.getElementById(id).classList.add('active');}
+function closeM(id){document.getElementById(id).classList.remove('active');}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.mo.active').forEach(m=>m.classList.remove('active'));});
+document.querySelectorAll('.mo').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('active');}));
+
+function toggleKBType(){const t=document.getElementById('mkType').value;document.getElementById('mkTextWrap').style.display=t==='text'?'block':'none';document.getElementById('mkUrlWrap').style.display=t==='url'?'block':'none';}
+function stab(el,id){el.parentElement.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));el.classList.add('active');el.parentElement.parentElement.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));document.getElementById(id).classList.add('active');}
+
+// NAV
+function go(p){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.ni').forEach(x=>x.classList.remove('active'));const pg=document.getElementById('p-'+p);if(pg)pg.classList.add('active');document.querySelectorAll('.ni').forEach(n=>{const txt=n.querySelector('.nav-text');if(txt){const t=txt.textContent.toLowerCase();const map={dashboard:'dashboard',analytics:'analytics',assistants:'assistants',phones:'phone numbers',kb:'knowledge base',calls:'call logs',leads:'contacts',campaigns:'campaigns',webhooks:'webhooks',settings:'settings',logs:'logs'};if(map[p]&&t===map[p])n.classList.add('active');}});
+const titles={dashboard:'Dashboard',analytics:'Analytics',assistants:'Assistants',phones:'Phone Numbers',kb:'Knowledge Base',calls:'Call Logs',leads:'Contacts',campaigns:'Campaigns',webhooks:'Webhooks',settings:'Settings',logs:'Logs'};
+document.getElementById('pgTitle').textContent=titles[p]||p;
+if(p==='assistants')loadAssistants();if(p==='phones')loadPhones();if(p==='calls')loadCalls();if(p==='leads')loadLeads();if(p==='campaigns')loadCampaigns();if(p==='kb')loadKB();if(p==='webhooks')loadWebhooks();if(p==='analytics')loadAnalytics();if(p==='settings'){loadApiKeys();refreshStatus();}if(p==='logs')refreshLogs();}
+
+// DASHBOARD
+async function loadDashboard(){try{
+  const d=await get('/api/analytics');const o=d.overview,l=d.leads;
+  document.getElementById('dStats').innerHTML=sc('Total Calls',o.total_calls,o.completed_calls+' completed')+sc('Success Rate',o.success_rate+'%',o.failed_calls+' failed')+sc('Avg Duration',dur(o.avg_duration),'')+sc('Total Contacts',l.total,l.new+' new')+sc('Conversion',l.conversion_rate+'%',l.converted+' converted')+sc('Active Campaigns',d.campaigns.active,d.campaigns.total+' total');
+  document.getElementById('bAssist').textContent=d.assistants.total;document.getElementById('bCalls').textContent=o.total_calls;document.getElementById('bLeads').textContent=l.total;
+  const mx=Math.max(...d.daily_calls.map(x=>x.calls),1);
+  document.getElementById('dChart').innerHTML=d.daily_calls.map(x=>'<div style="flex:1;text-align:center;"><div class="bar" style="height:'+Math.max(x.calls/mx*100,4)+'%;"></div><div class="bar-label">'+x.date+'</div></div>').join('');
+  const stages=[{k:'new',c:'var(--blue)',n:l.new},{k:'contacted',c:'var(--yellow)',n:l.contacted},{k:'qualified',c:'var(--accent)',n:l.qualified},{k:'converted',c:'var(--green)',n:l.converted}];const tot=Math.max(l.total,1);
+  document.getElementById('dPipe').innerHTML=stages.map(s=>'<div style="flex:'+Math.max(s.n/tot,.02)+';background:'+s.c+';"></div>').join('');
+  document.getElementById('dPipeLeg').innerHTML=stages.map(s=>'<span><span style="display:inline-block;width:8px;height:8px;border-radius:3px;background:'+s.c+';margin-right:4px;vertical-align:middle;"></span>'+s.k+' ('+s.n+')</span>').join('');
+  const calls=await get('/api/calls?limit=5');
+  document.getElementById('dRecent').innerHTML=calls.calls.length?calls.calls.map(c=>'<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);font-size:12px;"><span>'+e(c.assistant_name||'Default')+' '+bd(c.status)+'</span><span style="color:var(--text3);">'+dur(c.duration_seconds)+'</span></div>').join(''):'<div class="empty"><p style="font-size:12px;">No calls recorded yet</p></div>';
+}catch(ex){}}
+function sc(lb,val,sub){return'<div class="sc"><div class="lb">'+lb+'</div><div class="val">'+val+'</div><div class="sub">'+sub+'</div></div>';}
+
+// ANALYTICS
+async function loadAnalytics(){const d=await get('/api/analytics');const o=d.overview,l=d.leads;
+  document.getElementById('aStats').innerHTML=sc('Calls',o.total_calls,o.success_rate+'% success')+sc('Avg Duration',dur(o.avg_duration),'')+sc('Total Cost','$'+o.total_cost,'')+sc('Contacts',l.total,l.conversion_rate+'% conv.')+sc('Positive',d.sentiment.positive,'')+sc('Negative',d.sentiment.negative,'');
+  const mx=Math.max(...d.daily_calls.map(x=>x.calls),1);
+  document.getElementById('aChart').innerHTML=d.daily_calls.map(x=>'<div style="flex:1;text-align:center;"><div class="bar" style="height:'+Math.max(x.calls/mx*100,5)+'%;"></div><div class="bar-label">'+x.date+'</div></div>').join('');
+  const st=d.sentiment,stot=Math.max(st.positive+st.neutral+st.negative,1);
+  document.getElementById('aSentiment').innerHTML='<div style="display:flex;gap:3px;height:28px;border-radius:6px;overflow:hidden;margin-bottom:10px;"><div style="flex:'+Math.max(st.positive/stot,.01)+';background:var(--green);border-radius:6px 0 0 6px;"></div><div style="flex:'+Math.max(st.neutral/stot,.01)+';background:var(--text3);"></div><div style="flex:'+Math.max(st.negative/stot,.01)+';background:var(--red);border-radius:0 6px 6px 0;"></div></div><div style="font-size:11px;display:flex;gap:16px;"><span style="color:var(--green);">Positive: '+st.positive+'</span><span style="color:var(--text2);">Neutral: '+st.neutral+'</span><span style="color:var(--red);">Negative: '+st.negative+'</span></div>';
+  const oc=d.outcomes;document.getElementById('aOutcomes').innerHTML=Object.keys(oc).length?Object.entries(oc).map(([k,v])=>'<div style="display:flex;justify-content:space-between;padding:5px 0;font-size:12px;border-bottom:1px solid var(--border);">'+bd(k)+'<strong>'+v+'</strong></div>').join(''):'<div class="empty"><p>No data yet</p></div>';
+  document.getElementById('aFunnel').innerHTML='<div style="font-size:12px;">'+[{l:'New',n:l.new,c:'var(--blue)'},{l:'Contacted',n:l.contacted,c:'var(--yellow)'},{l:'Qualified',n:l.qualified,c:'var(--accent)'},{l:'Converted',n:l.converted,c:'var(--green)'}].map(s=>'<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;"><div style="width:80px;font-size:11px;color:var(--text2);">'+s.l+'</div><div style="flex:1;height:22px;background:var(--surface2);border-radius:4px;overflow:hidden;"><div style="height:100%;width:'+Math.max(s.n/Math.max(l.total,1)*100,1)+'%;background:'+s.c+';border-radius:4px;transition:width .5s ease;"></div></div><div style="width:30px;text-align:right;font-weight:600;">'+s.n+'</div></div>').join('')+'</div>';}
+
+// ASSISTANTS
+async function loadAssistants(){const d=await get('/api/assistants');const el=document.getElementById('assistList');
+  if(!d.assistants.length){el.innerHTML='<div class="card"><div class="empty"><span class="ei"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg></span><p>No assistants yet. Create your first voice AI assistant.</p><button class="btn btn-p" onclick="openM(\'mAssist\')">Create Assistant</button></div></div>';return;}
+  el.innerHTML=d.assistants.map(a=>'<div class="card" style="cursor:default;"><div style="display:flex;justify-content:space-between;align-items:start;"><div><strong style="font-size:15px;">'+e(a.name)+'</strong> '+bd(a.status)+'<p style="color:var(--text3);font-size:12px;margin-top:4px;">'+e(a.description||'No description')+'</p></div><button class="btn btn-r btn-s" onclick="delAssist('+a.id+')">Delete</button></div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px;font-size:12px;color:var(--text2);"><div><span style="color:var(--text3);font-size:10px;text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:2px;">Model</span>'+a.llm_model+'</div><div><span style="color:var(--text3);font-size:10px;text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:2px;">Voice</span>'+e(a.voice_name)+'</div><div><span style="color:var(--text3);font-size:10px;text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:2px;">Language</span>'+a.language+'</div><div><span style="color:var(--text3);font-size:10px;text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:2px;">Calls</span>'+a.total_calls+'</div></div><div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:11px;color:var(--text3);max-height:36px;overflow:hidden;">'+e(a.system_prompt||'No prompt configured')+'</div></div>').join('');}
+async function saveAssistant(){const p={name:document.getElementById('maName').value,description:document.getElementById('maDesc').value,system_prompt:document.getElementById('maPrompt').value,greeting:document.getElementById('maGreet').value,llm_model:document.getElementById('maModel').value,voice_id:document.getElementById('maVoice').value,voice_name:document.getElementById('maVoice').selectedOptions[0].text,language:document.getElementById('maLang').value,temperature:parseFloat(document.getElementById('maTemp').value),max_duration_seconds:parseInt(document.getElementById('maDur').value),webhook_url:document.getElementById('maWH').value};if(!p.name){toast('Name is required','error');return;}await post('/api/assistants',p);closeM('mAssist');['maName','maDesc','maPrompt','maGreet','maWH'].forEach(id=>document.getElementById(id).value='');loadAssistants();loadDashboard();toast('Assistant created');}
+async function delAssist(id){if(!confirm('Delete this assistant?'))return;await del('/api/assistants/'+id);loadAssistants();toast('Assistant deleted','info');}
+
+// PHONES
+async function loadPhones(){const d=await get('/api/phone-numbers');const tb=document.getElementById('phoneTable');if(!d.phone_numbers.length){tb.innerHTML='<tr><td colspan="8"><div class="empty"><p>No phone numbers added.</p></div></td></tr>';return;}
+  tb.innerHTML=d.phone_numbers.map(p=>'<tr><td><strong>'+e(p.number)+'</strong></td><td>'+e(p.friendly_name)+'</td><td>'+e(p.provider)+'</td><td>'+bd(p.direction)+'</td><td>'+e(p.assistant_name||'-')+'</td><td>'+p.total_calls+'</td><td>'+bd(p.status)+'</td><td><button class="btn btn-r btn-s" onclick="delPhone('+p.id+')">Delete</button></td></tr>').join('');}
+async function savePhone(){const p={number:document.getElementById('mpNum').value,friendly_name:document.getElementById('mpName').value,provider:document.getElementById('mpProv').value,direction:document.getElementById('mpDir').value};if(!p.number){toast('Number required','error');return;}await post('/api/phone-numbers',p);closeM('mPhone');loadPhones();toast('Phone number added');}
+async function delPhone(id){if(!confirm('Delete?'))return;await del('/api/phone-numbers/'+id);loadPhones();toast('Phone number deleted','info');}
+
+// CALLS
+function debounceCalls(){clearTimeout(_ct);_ct=setTimeout(loadCalls,300);}
+async function loadCalls(){const st=document.getElementById('callFilter').value;let url='/api/calls?limit=100';if(st)url+='&status='+st;const d=await get(url);const tb=document.getElementById('callTable');if(!d.calls.length){tb.innerHTML='<tr><td colspan="10"><div class="empty"><p>No calls recorded yet.</p></div></td></tr>';return;}
+  tb.innerHTML=d.calls.map(c=>'<tr><td style="font-size:11px;">'+fmt(c.started_at)+'</td><td style="font-size:11px;font-family:monospace;color:var(--text3);">'+e((c.call_id||'').substring(0,12))+'</td><td>'+e(c.assistant_name||'-')+'</td><td>'+e(c.lead_name||'-')+'</td><td>'+bd(c.direction)+'</td><td>'+dur(c.duration_seconds)+'</td><td>'+bd(c.status)+'</td><td>'+(c.sentiment?bd(c.sentiment):'-')+'</td><td>'+(c.outcome?bd(c.outcome):'-')+'</td><td style="font-family:monospace;">$'+(c.cost||0).toFixed(2)+'</td></tr>').join('');}
+
+// LEADS
+function debounceLeads(){clearTimeout(_lt);_lt=setTimeout(loadLeads,300);}
+async function loadLeads(){const s=document.getElementById('leadSearch').value,st=document.getElementById('leadFilter').value;let url='/api/leads?limit=100';if(s)url+='&search='+encodeURIComponent(s);if(st)url+='&status='+st;const d=await get(url);const tb=document.getElementById('leadTable');if(!d.leads.length){tb.innerHTML='<tr><td colspan="9"><div class="empty"><p>No contacts found.</p></div></td></tr>';return;}
+  tb.innerHTML=d.leads.map(l=>'<tr style="cursor:pointer;" onclick="openLeadPanel('+l.id+')"><td><strong>'+e(l.first_name)+' '+e(l.last_name)+'</strong>'+(l.title?'<br><span style="font-size:11px;color:var(--text3);">'+e(l.title)+'</span>':'')+'</td><td style="font-family:monospace;font-size:12px;">'+e(l.phone)+'</td><td>'+e(l.email)+'</td><td>'+e(l.company)+'</td><td>'+bd(l.source)+'</td><td>'+(l.score||0)+'</td><td>'+bd(l.status)+'</td><td>'+l.total_calls+'</td><td><select onchange="updateLead('+l.id+',this.value)" style="width:100px;padding:4px 6px;font-size:11px;">'+['new','contacted','qualified','converted','lost','dnc'].map(s=>'<option'+(s===l.status?' selected':'')+'>'+s+'</option>').join('')+'</select> <button class="btn btn-r btn-s" style="padding:3px 8px;" onclick="delLead('+l.id+')">Delete</button></td></tr>').join('');}
+async function saveLead(){const p={first_name:document.getElementById('mlFirst').value,last_name:document.getElementById('mlLast').value,phone:document.getElementById('mlPhone').value,email:document.getElementById('mlEmail').value,company:document.getElementById('mlComp').value,title:document.getElementById('mlTitle').value,notes:document.getElementById('mlNotes').value};if(!p.first_name||!p.phone){toast('Name and phone required','error');return;}await post('/api/leads',p);closeM('mLead');['mlFirst','mlLast','mlPhone','mlEmail','mlComp','mlTitle','mlNotes'].forEach(id=>document.getElementById(id).value='');loadLeads();loadDashboard();toast('Contact added');}
+async function updateLead(id,st){await put('/api/leads/'+id,{status:st});loadLeads();loadDashboard();toast('Status updated','info');}
+async function delLead(id){if(!confirm('Delete this contact?'))return;await del('/api/leads/'+id);loadLeads();loadDashboard();toast('Contact deleted','info');}
+async function importCSV(inp){if(!inp.files[0])return;const fd=new FormData();fd.append('file',inp.files[0]);const r=await(await fetch('/api/leads/import',{method:'POST',body:fd})).json();toast('Imported '+r.imported+' contacts');inp.value='';loadLeads();loadDashboard();}
+
+// LEAD PANEL
+let _panelLeadId=null;
+async function openLeadPanel(id){
+  _panelLeadId=id;
+  const d=await get('/api/leads/'+id+'/detail');
+  if(d.error)return;
+  document.getElementById('lpName').textContent=d.first_name+' '+(d.last_name||'');
+  document.getElementById('lpStatus').innerHTML=bd(d.status)+' Score: <strong>'+d.score+'</strong>';
+  document.getElementById('lpPhone').textContent=d.phone;
+  document.getElementById('lpEmail').textContent=d.email||'-';
+  document.getElementById('lpCompany').textContent=d.company||'-';
+  document.getElementById('lpTitle').textContent=d.title||'-';
+  document.getElementById('lpSource').textContent=d.source||'-';
+  document.getElementById('lpScore').textContent=d.score||0;
+  document.getElementById('lpTags').textContent=d.tags||'-';
+  document.getElementById('lpNotes').textContent=d.notes||'No notes';
+  if(d.calls&&d.calls.length){
+    document.getElementById('lpCalls').innerHTML=d.calls.slice(0,5).map(c=>'<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);">'+bd(c.status)+' <span style="color:var(--text3);">'+dur(c.duration_seconds)+'</span> <span style="color:var(--text3);font-size:11px;">'+fmt(c.started_at)+'</span></div>').join('');
+  } else {
+    document.getElementById('lpCalls').innerHTML='<div style="color:var(--text3);padding:8px 0;">No calls yet</div>';
+  }
+  document.getElementById('leadPanel').style.display='block';
+}
+function closeLeadPanel(){document.getElementById('leadPanel').style.display='none';_panelLeadId=null;}
+
+// CAMPAIGNS
+async function loadCampaigns(){const d=await get('/api/campaigns');const el=document.getElementById('campList');if(!d.campaigns.length){el.innerHTML='<div class="card"><div class="empty"><span class="ei"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1"><path d="m3 11 18-5v12L3 13v-2z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></span><p>No campaigns yet.</p><button class="btn btn-p" onclick="openM(\'mCamp\')">Create Campaign</button></div></div>';return;}
+  el.innerHTML=d.campaigns.map(c=>'<div class="card" style="cursor:default;"><div style="display:flex;justify-content:space-between;align-items:center;"><div><strong style="font-size:14px;">'+e(c.name)+'</strong> '+bd(c.status)+' '+bd(c.campaign_type)+'</div><div style="display:flex;gap:4px;">'+(c.status==='draft'?'<button class="btn btn-g btn-s" onclick="updateCamp('+c.id+',\'active\')">Activate</button>':'')+(c.status==='active'?'<button class="btn btn-o btn-s" onclick="updateCamp('+c.id+',\'paused\')">Pause</button>':'')+(c.status==='paused'?'<button class="btn btn-g btn-s" onclick="updateCamp('+c.id+',\'active\')">Resume</button>':'')+'<button class="btn btn-r btn-s" onclick="delCamp('+c.id+')">Delete</button></div></div><p style="color:var(--text3);font-size:12px;margin:6px 0;">'+e(c.description)+'</p><div style="display:flex;gap:20px;font-size:12px;color:var(--text2);margin-top:8px;"><span>Leads: <strong style="color:var(--text);">'+c.total_leads+'</strong></span><span>Calls: <strong style="color:var(--text);">'+c.calls_made+'</strong></span><span>Answered: <strong style="color:var(--text);">'+c.calls_answered+'</strong></span><span>Converted: <strong style="color:var(--text);">'+c.calls_converted+'</strong></span></div></div>').join('');}
+async function saveCampaign(){const p={name:document.getElementById('mcName').value,description:document.getElementById('mcDesc').value,campaign_type:document.getElementById('mcType').value,max_calls_per_day:parseInt(document.getElementById('mcMax').value),call_window_start:document.getElementById('mcStart').value,call_window_end:document.getElementById('mcEnd').value};if(!p.name){toast('Name required','error');return;}await post('/api/campaigns',p);closeM('mCamp');loadCampaigns();loadDashboard();toast('Campaign created');}
+async function updateCamp(id,st){await put('/api/campaigns/'+id,{status:st});loadCampaigns();toast('Campaign updated','info');}
+async function delCamp(id){if(!confirm('Delete?'))return;await del('/api/campaigns/'+id);loadCampaigns();loadDashboard();toast('Campaign deleted','info');}
+
+// KB
+async function loadKB(){const d=await get('/api/knowledge-bases');const el=document.getElementById('kbList');if(!d.knowledge_bases.length){el.innerHTML='<div class="card" style="grid-column:1/-1;"><div class="empty"><span class="ei"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg></span><p>No knowledge sources added.</p><button class="btn btn-p" onclick="openM(\'mKB\')">Add Knowledge</button></div></div>';return;}
+  el.innerHTML=d.knowledge_bases.map(k=>'<div class="card"><div style="display:flex;justify-content:space-between;align-items:start;"><strong>'+e(k.name)+'</strong><button class="btn btn-r btn-s" style="padding:3px 8px;" onclick="delKB('+k.id+')">Delete</button></div><p style="color:var(--text3);font-size:12px;margin:6px 0;">'+e(k.description||'')+'</p><div style="font-size:11px;color:var(--text2);display:flex;gap:8px;flex-wrap:wrap;">'+bd(k.kb_type)+' '+bd(k.status)+'<span>'+k.chunk_count+' chunks</span></div>'+(k.content?'<div style="margin-top:8px;font-size:11px;max-height:50px;overflow:hidden;color:var(--text3);padding:8px;background:var(--bg);border-radius:var(--radius-sm);border:1px solid var(--border);">'+e(k.content.substring(0,200))+'</div>':'')+'</div>').join('');}
+async function saveKB(){const p={name:document.getElementById('mkName').value,description:document.getElementById('mkDesc').value,kb_type:document.getElementById('mkType').value,content:document.getElementById('mkContent').value,url:document.getElementById('mkUrl').value};if(!p.name){toast('Name required','error');return;}await post('/api/knowledge-bases',p);closeM('mKB');loadKB();toast('Knowledge source added');}
+async function delKB(id){if(!confirm('Delete?'))return;await del('/api/knowledge-bases/'+id);loadKB();toast('Knowledge source deleted','info');}
+
+// WEBHOOKS
+async function loadWebhooks(){const d=await get('/api/webhooks');const tb=document.getElementById('whTable');if(!d.webhooks.length){tb.innerHTML='<tr><td colspan="7"><div class="empty"><p>No webhooks configured.</p></div></td></tr>';return;}
+  tb.innerHTML=d.webhooks.map(w=>'<tr><td><strong>'+e(w.name)+'</strong></td><td style="font-size:11px;max-width:200px;overflow:hidden;text-overflow:ellipsis;font-family:monospace;">'+e(w.url)+'</td><td style="font-size:11px;">'+w.events.split(',').map(x=>bd(x.trim())).join(' ')+'</td><td>'+bd(w.status)+'</td><td>'+w.total_triggers+'</td><td>'+(w.last_status_code||'-')+'</td><td><button class="btn btn-r btn-s" onclick="delWH('+w.id+')">Delete</button></td></tr>').join('');}
+async function saveWebhook(){const p={name:document.getElementById('mwName').value,url:document.getElementById('mwUrl').value,events:document.getElementById('mwEvents').value};if(!p.name||!p.url){toast('Name and URL required','error');return;}const r=await post('/api/webhooks',p);if(r.secret)toast('Webhook created. Secret: '+r.secret);closeM('mWH');loadWebhooks();}
+async function delWH(id){if(!confirm('Delete?'))return;await del('/api/webhooks/'+id);loadWebhooks();toast('Webhook deleted','info');}
+
+// API KEYS
+async function loadApiKeys(){const d=await get('/api/platform-keys');const tb=document.getElementById('apiKeyTable');if(!d.keys.length){tb.innerHTML='<tr><td colspan="6"><div class="empty"><p>No API keys generated.</p></div></td></tr>';return;}
+  tb.innerHTML=d.keys.map(k=>'<tr><td>'+e(k.name)+'</td><td style="font-family:monospace;font-size:11px;color:var(--text3);">'+e(k.key_prefix)+'...</td><td>'+k.permissions+'</td><td>'+bd(k.status)+'</td><td>'+k.total_requests+'</td><td>'+(k.status==='active'?'<button class="btn btn-r btn-s" onclick="revokeKey('+k.id+')">Revoke</button>':'-')+'</td></tr>').join('');}
+async function createApiKey(){const n=document.getElementById('apiKeyName').value||'Default';const r=await post('/api/platform-keys?name='+encodeURIComponent(n));if(r.key)toast('API Key created: '+r.key);document.getElementById('apiKeyName').value='';loadApiKeys();}
+async function revokeKey(id){if(!confirm('Revoke?'))return;await del('/api/platform-keys/'+id);loadApiKeys();toast('Key revoked','info');}
+
+// SETTINGS
+async function saveProviderKeys(){const p={};const v=(id,k)=>{const el=document.getElementById(id);if(el.value.trim())p[k]=el.value.trim();};v('kOpenai','openai_api_key');v('kDeepgram','deepgram_api_key');v('kCartesia','cartesia_api_key');v('kTwSid','twilio_account_sid');v('kTwTok','twilio_auth_token');await post('/api/provider-keys',p);['kOpenai','kDeepgram','kCartesia','kTwSid','kTwTok'].forEach(id=>document.getElementById(id).value='');refreshStatus();toast('Provider keys saved');}
+async function saveConfig(){await post('/api/config',{system_prompt:document.getElementById('cfgPrompt').value,greeting:document.getElementById('cfgGreeting').value,llm_model:document.getElementById('cfgModel').value,voice_id:document.getElementById('cfgVoice').value});toast('Config saved');}
+async function setupTwilio(){const h=document.getElementById('proxyHost').value.trim();if(!h)return;const r=await post('/api/twilio/setup',{proxy_host:h});if(r.webhook_url){document.getElementById('twUrl').textContent=r.webhook_url;document.getElementById('twInfo').style.display='block';toast('Twilio webhook configured');}}
+async function startAgent(){await post('/api/agent/start',{});refreshStatus();toast('Agent started');}
+async function stopAgent(){await post('/api/agent/stop',{});refreshStatus();toast('Agent stopped','info');}
+
+// STATUS
+async function refreshStatus(){try{
+  const d=await get('/api/status');const r=d.agent.running;
+  document.getElementById('sDot').className='dot '+(r?'on':'off');document.getElementById('sTxt').textContent=r?'Online':'Offline';
+  document.getElementById('gStart').disabled=r;document.getElementById('gStop').disabled=!r;
+  const ks=d.keys_configured;const chip=(n,ok)=>'<span class="kc '+(ok?'ok':'no')+'">'+n+'</span>';
+  document.getElementById('keyChips').innerHTML=[chip('OpenAI',ks.openai),chip('Deepgram',ks.deepgram),chip('Cartesia',ks.cartesia),chip('Twilio SID',ks.twilio_sid),chip('Twilio Token',ks.twilio_token)].join('');
+  document.getElementById('dServices').innerHTML='<div style="font-size:12px;display:flex;flex-direction:column;gap:6px;">'+[['PostgreSQL',true],['Redis',d.redis],['OpenAI LLM',ks.openai],['Deepgram STT',ks.deepgram],['Cartesia TTS',ks.cartesia]].map(([n,ok])=>'<div style="display:flex;align-items:center;gap:8px;">'+chip(n,ok)+'</div>').join('')+'</div>';
+  document.getElementById('infraInfo').innerHTML='<div style="font-size:12px;line-height:2.2;color:var(--text2);">Database: '+d.db.assistants+' assistants, '+d.db.leads+' contacts, '+d.db.calls+' calls<br>Redis: '+(d.redis?'<span style="color:var(--green);">Connected</span>':'<span style="color:var(--red);">Not connected</span>')+'<br>Knowledge Bases: '+d.db.knowledge_bases+' sources</div>';
+  if(d.config){document.getElementById('cfgPrompt').value=d.config.system_prompt;document.getElementById('cfgGreeting').value=d.config.greeting;document.getElementById('cfgModel').value=d.config.llm_model;document.getElementById('cfgVoice').value=d.config.voice_id;}
+  if(d.proxy){document.getElementById('proxyHost').value=d.proxy;document.getElementById('twUrl').textContent='https://'+d.proxy+'/twilio-webhook';document.getElementById('twInfo').style.display='block';}
+}catch(ex){}}
+
+// LOGS
+async function refreshLogs(){try{const d=await get('/api/logs');const v=document.getElementById('logV');if(!d.logs.length)return;v.innerHTML=d.logs.map(l=>'<div><span class="log-ts">'+l.ts+'</span> <span class="log-'+l.level+'">['+l.level+']</span> '+e(l.msg)+'</div>').join('');v.scrollTop=v.scrollHeight;}catch(ex){}}
+
+// INIT
+loadDashboard();refreshStatus();
+setInterval(refreshStatus,5000);setInterval(loadDashboard,15000);setInterval(refreshLogs,3000);
+</script>
+</body>
+</html>
