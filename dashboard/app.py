@@ -249,6 +249,19 @@ async def serve_dashboard():
 # ===========================================================================
 # PLATFORM STATUS
 # ===========================================================================
+def _check_worker_health() -> dict:
+    """Check if campaign worker is alive via Redis heartbeat."""
+    if not redis_client:
+        return {"status": "unknown", "reason": "redis_unavailable"}
+    try:
+        heartbeat = redis_client.get("worker:heartbeat")
+        if heartbeat:
+            return {"status": "online"}
+        return {"status": "offline"}
+    except Exception:
+        return {"status": "unknown"}
+
+
 @app.get("/api/status")
 async def get_status(db: Session = Depends(get_db)):
     return {
@@ -276,6 +289,7 @@ async def get_status(db: Session = Depends(get_db)):
             "knowledge_bases": db.query(KnowledgeBase).count(),
         },
         "redis": redis_client is not None,
+        "worker": _check_worker_health(),
     }
 
 
